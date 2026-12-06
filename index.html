@@ -106,6 +106,39 @@ main{position:relative;z-index:1;min-height:100%}
 .tag:empty{display:none}
 .status{position:fixed;right:10px;bottom:10px;z-index:6;font-size:13px;background:#0006;border-radius:999px;padding:4px 12px}
 .err{color:var(--gold);font-weight:800;min-height:1.4em}
+/* penguins */
+.parade{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:10px;background:linear-gradient(#fff8f1,#efe3ee);border-radius:24px;padding:14px;min-height:170px;color:var(--ink)}
+.parade .pg{position:relative;text-align:center;font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.parade .pg.off{opacity:.45}
+.parade .pg svg{width:100%;display:block}
+.parade .pg button{position:absolute;top:0;right:0;min-height:30px;width:30px;padding:0;border-radius:50%;background:var(--ink);color:var(--snow);box-shadow:none;font-size:13px}
+.parade .empty{grid-column:1/-1;display:grid;place-items:center;text-align:center}
+.parade .empty svg{width:min(260px,70%)}
+.pc svg{width:46px;height:34px;margin:-4px 0 -4px -6px}
+.ac .who{display:flex;align-items:center;gap:6px}.ac .who svg{width:44px;height:33px;flex:none}
+/* mountain */
+.mtn{position:relative;flex:1;min-height:clamp(340px,64vh,760px);margin-top:10px;border-radius:28px;overflow:hidden;background:linear-gradient(#5e0a19,#8c1026 60%,#a3162f)}
+.mtn>svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.rider{position:absolute;width:clamp(44px,5.4vw,80px);transform:translate(-50%,-82%);transition:left 1.5s cubic-bezier(.45,0,.2,1),top 1.5s cubic-bezier(.45,0,.2,1);z-index:2}
+.rider.noanim{transition:none}
+.rider svg{width:100%;display:block;transform:rotate(8deg);filter:drop-shadow(0 4px 2px #0003)}
+.rider::before{content:'';position:absolute;left:-45%;bottom:4%;width:70%;height:30%;background:radial-gradient(#fff 0,#fff0 70%);opacity:0;transition:opacity .3s}
+.rider.go::before{opacity:1}
+.rider .lb{position:absolute;right:88%;top:40%;white-space:nowrap;background:var(--ink);color:var(--snow);border-radius:999px;padding:1px 10px;font-weight:800;font-size:clamp(12px,1.2vw,16px)}
+.rider.lead .lb{background:var(--gold);color:var(--ink)}
+.rider .bub{position:absolute;left:96%;top:10%;transform:translate(-8px,0) scale(.6);opacity:0;font-family:Fredoka;font-size:clamp(20px,2.4vw,34px);color:var(--ink);text-shadow:0 2px 0 #fff;transition:all .4s cubic-bezier(.3,1.6,.5,1);white-space:nowrap}
+.rider .bub.on{opacity:1;transform:translate(0,0) scale(1)}
+.rider .bub.six{color:#c4142f}
+.grotto{position:absolute;right:1.5%;bottom:3%;width:clamp(80px,10vw,140px);text-align:center;color:var(--ink);font-weight:800;font-size:clamp(11px,1.1vw,15px);z-index:1}
+.summit{position:absolute;left:2%;top:3%;color:var(--snow);font-weight:800;font-size:14px}
+/* phone extras */
+.sw{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sw button{min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;box-shadow:none;border:3px solid transparent;font-size:15px}
+.sw button[aria-pressed=true]{border-color:var(--gold)}
+.sw .dot{width:44px;padding:0}
+.look{background:#00000026;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.look h3{font-size:16px;font-family:Nunito;font-weight:800;margin:0}
+.dym{background:var(--snow);color:var(--ink);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
 details{background:#00000022;border-radius:16px;padding:10px 14px}
 summary{cursor:pointer;font-weight:800}
 @media(max-width:760px){.lobby{grid-template-columns:1fr}.ac,.ac .in{min-height:130px}.ac .ans{font-size:22px}}
@@ -164,10 +197,9 @@ summary{cursor:pointer;font-weight:800}
     <div class="lobby">
       <div>
         <div class="logo"><svg class="cap"><use href="#hat"/></svg>Chrillion</div>
-        <p style="font-size:clamp(18px,2vw,24px);max-width:28em">Scan the code, type your name, and keep your eyes on the telly. Obvious answers get 1 point. A <b style="color:var(--gold)">Chrillion</b> gets 6.</p>
-        <svg viewBox="0 0 400 300" style="width:min(420px,90%);display:block" aria-hidden="true"><use href="#pipsym"/></svg>
-        <h3 style="margin-top:8px">Elves in the room: <span id="pCount">0</span></h3>
-        <div class="chips" id="lobbyChips"></div>
+        <p style="font-size:clamp(17px,1.8vw,22px);max-width:30em;margin:8px 0">Scan the code, type your name and dress your penguin. Obvious answers slide you 1 step down the mountain. A <b style="color:var(--gold)">Chrillion</b> slides you 6.</p>
+        <h3 style="margin-top:8px">Penguins on the mountain: <span id="pCount">0</span></h3>
+        <div class="parade" id="lobbyChips"></div>
       </div>
       <div class="card" style="text-align:center">
         <div class="qr" id="qr"></div>
@@ -213,16 +245,16 @@ summary{cursor:pointer;font-weight:800}
 
   <!-- HOST BOARD -->
   <section class="view" id="hB">
-    <div class="qtop"><h1 id="bTitle" style="font-size:clamp(34px,4vw,56px)">Leaderboard</h1><span class="tag" id="bNum"></span></div>
-    <div class="board" id="board"></div>
+    <div class="qtop"><h1 id="bTitle" style="font-size:clamp(30px,3.6vw,52px)">Down the mountain!</h1><span class="tag" id="bNum"></span></div>
+    <div class="mtn" id="mtn"></div>
     <div class="foot"><button class="ghost" id="bBack">Back to answers</button><button class="gold" id="bNext">Next prompt</button></div>
   </section>
 
   <!-- HOST FINAL -->
   <section class="view" id="hF" style="align-items:center;text-align:center;gap:12px">
-    <svg viewBox="0 0 400 300" style="width:min(240px,60vw)" aria-hidden="true"><use href="#pipsym"/></svg>
     <div class="tag">Merry Christmas! The winner is</div>
-    <h1 id="winner" style="font-size:clamp(56px,9vw,120px);color:var(--gold)"></h1>
+    <h1 id="winner" style="font-size:clamp(48px,7vw,100px);color:var(--gold)"></h1>
+    <div class="mtn" id="finalMtn" style="width:100%"></div>
     <div class="board" id="finalBoard"></div>
     <div class="foot" style="width:100%"><button class="ghost" id="bAgain">Play again with the same elves</button></div>
   </section>
@@ -263,6 +295,49 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* ---------- penguins ---------- */
+const LOOK = {
+  b:['#23283a','#2f5d9e','#6b3fa0','#e0679a','#1f8a8a','#7a4e2d','#6f7782','#0d0d12'],
+  bN:['Midnight','Blue','Purple','Pink','Teal','Cocoa','Grey','Black'],
+  h:['santa','bobble','elf','antlers','crown','tophat','earmuffs','none'],
+  hN:['Santa hat','Bobble hat','Elf hat','Antlers','Crown','Top hat','Earmuffs','No hat'],
+  s:['#1d6b49','#c4142f','#f6c445','#2f5d9e','#e0679a','#fff8f1'],
+  sN:['Green','Red','Gold','Blue','Pink','White'],
+  l:['#c4142f','#1d6b49','#2f5d9e','#f6c445','#6b3fa0','#a0673a'],
+  lN:['Red','Green','Blue','Gold','Purple','Wood']
+};
+const LOOK_KEYS = [['b',8],['h',8],['s',6],['l',6]];
+function cleanLook(l){const o={};for(const [k,n] of LOOK_KEYS){const v=Math.floor(+((l||{})[k]));o[k]=v>=0&&v<n?v:0}return o}
+function randLook(){return {b:Math.random()*8|0,h:Math.random()*7|0,s:Math.random()*6|0,l:Math.random()*6|0}}
+function hatSVG(h){
+  switch(LOOK.h[h]){
+    case 'santa': return '<use href="#hat" x="136" y="-8" width="116" height="93"/>';
+    case 'bobble': return '<path d="M138 82 Q190 6 242 82Z" fill="#2f5d9e"/><path d="M160 40 Q190 30 220 40" stroke="#fff8f1" stroke-width="6" fill="none"/><rect x="134" y="70" width="112" height="18" rx="9" fill="#fff8f1"/><circle cx="190" cy="26" r="15" fill="#fff8f1"/>';
+    case 'elf': return '<path d="M140 80 Q170 40 246 4 Q226 50 242 80Z" fill="#1d6b49"/><rect x="134" y="70" width="114" height="16" rx="8" fill="#c4142f"/><circle cx="246" cy="6" r="9" fill="#f6c445"/>';
+    case 'antlers': return '<g stroke="#8a5a2b" stroke-width="9" stroke-linecap="round" fill="none"><path d="M164 66 Q150 40 134 20M152 44 L130 44M146 32 L160 14"/><path d="M216 66 Q230 40 246 20M228 44 L250 44M234 32 L220 14"/></g>';
+    case 'crown': return '<path d="M148 74 L144 30 L168 52 L190 22 L212 52 L236 30 L232 74Z" fill="#f6c445" stroke="#b8861a" stroke-width="3"/><circle cx="190" cy="56" r="7" fill="#c4142f"/><circle cx="164" cy="62" r="5" fill="#2f5d9e"/><circle cx="216" cy="62" r="5" fill="#1d6b49"/>';
+    case 'tophat': return '<rect x="154" y="8" width="72" height="62" rx="6" fill="#111"/><rect x="154" y="50" width="72" height="12" fill="#c4142f"/><rect x="132" y="64" width="116" height="12" rx="6" fill="#111"/>';
+    case 'earmuffs': return '<path d="M134 104 Q190 20 246 104" stroke="#c4142f" stroke-width="8" fill="none"/><circle cx="134" cy="106" r="17" fill="#fff8f1"/><circle cx="246" cy="106" r="17" fill="#fff8f1"/>';
+    default: return '';
+  }
+}
+function pipSVG(look, hills){
+  const L = cleanLook(look), body = LOOK.b[L.b], scarf = LOOK.s[L.s], sled = LOOK.l[L.l];
+  const belly = L.b===7 ? '#f2ece6' : '#fff8f1';
+  return `<svg viewBox="0 0 400 300" aria-hidden="true">${hills?'<path d="M0 250 Q90 200 190 238 T400 228 V300 H0Z" fill="#fff8f1"/><path d="M0 262 Q120 236 220 256 T400 252 V300 H0Z" fill="#e7dcea"/>':''}
+<path d="M96 238 H312 Q338 238 340 214" stroke="#f6c445" stroke-width="8" fill="none" stroke-linecap="round"/>
+<path d="M110 228 L120 160 H290 Q330 160 330 196 Q330 226 296 228 Z" fill="${sled}"/><path d="M120 160 H290 Q310 160 320 174 H118Z" fill="#fff" opacity=".25"/>
+<path d="M124 214 Q210 200 300 214" stroke="#f6c445" stroke-width="5" fill="none"/>
+<line x1="150" y1="228" x2="146" y2="238" stroke="#f6c445" stroke-width="7"/><line x1="270" y1="228" x2="274" y2="238" stroke="#f6c445" stroke-width="7"/>
+<rect x="250" y="112" width="52" height="52" rx="6" fill="#1d6b49"/><rect x="271" y="112" width="10" height="52" fill="#f6c445"/><rect x="250" y="132" width="52" height="10" fill="#f6c445"/>
+<rect x="288" y="130" width="34" height="34" rx="5" fill="#fff8f1"/><rect x="301" y="130" width="8" height="34" fill="#c4142f"/>
+<ellipse cx="190" cy="120" rx="58" ry="66" fill="${body}"/><ellipse cx="190" cy="134" rx="40" ry="48" fill="${belly}"/>
+<ellipse cx="136" cy="132" rx="14" ry="30" fill="${body}" transform="rotate(28 136 132)"/><ellipse cx="246" cy="126" rx="14" ry="30" fill="${body}" transform="rotate(-40 246 126)"/>
+<circle cx="172" cy="104" r="8" fill="#23283a"/><circle cx="208" cy="104" r="8" fill="#23283a"/><circle cx="175" cy="101" r="3" fill="#fff"/><circle cx="211" cy="101" r="3" fill="#fff"/>
+<ellipse cx="160" cy="124" rx="9" ry="6" fill="#ff9aa9"/><ellipse cx="220" cy="124" rx="9" ry="6" fill="#ff9aa9"/><path d="M180 116 L200 116 L190 130Z" fill="#f59a2a"/>
+<path d="M140 158 Q190 176 240 158 L240 172 Q190 190 140 172Z" fill="${scarf}"/><rect x="214" y="166" width="16" height="34" rx="6" fill="${scarf}"/>
+${hatSVG(L.h)}</svg>`;
+}
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));window.scrollTo(0,0)}
 function status(t){const s=$('status');s.hidden=!t;s.textContent=t||''}
 
@@ -275,10 +350,11 @@ function norm(s){
 }
 function lev(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
 const INDEX = PROMPTS.map(P => {const out=[];for(let t=1;t<=6;t++)for(const e of (P['p'+t]||[])){const al=e.split('|').map(x=>x.trim()).filter(Boolean);for(const a of al){const k=norm(a);if(k)out.push({k,canon:al[0],pts:t})}}return out});
-function judge(text, qi){
+function judge(text, qi, strict){
   const k = norm(text); if (!k) return {pts:0, canon:null};
   const idx = INDEX[qi] || [];
-  const ex = idx.find(e => e.k===k); if (ex) return {pts:ex.pts, canon:ex.canon};
+  const ex = idx.find(e => e.k===k); if (ex) return {pts:ex.pts, canon:ex.canon, exact:true};
+  if (strict) return {pts:0, canon:null};
   let best=null, bd=9;
   for (const e of idx){const tol=e.k.length>=10?2:e.k.length>=5?1:0;if(!tol)continue;const d=lev(k,e.k);if(d<=tol&&d<bd){bd=d;best=e}}
   return best ? {pts:best.pts, canon:best.canon} : {pts:0, canon:null};
@@ -317,9 +393,9 @@ function totals(){
 function results(qi){
   const out = {}, a = H.ans[qi] || {}, o = H.ovr[qi] || {};
   for (const id in H.players){
-    const text = a[id];
+    const e = a[id]; const text = e == null ? null : (typeof e === 'string' ? e : e.a);
     if (text == null){ out[id] = {a:null, pts:0, canon:null}; continue; }
-    const j = judge(text, qi);
+    const j = judge(text, qi, !!(e && e.s));
     out[id] = {a:text, pts: (id in o) ? o[id] : j.pts, canon:j.canon, auto:j.pts, ovr: id in o};
   }
   return out;
@@ -361,12 +437,14 @@ function hostMsg(c, m){
   if (m.t === 'hi'){
     const name = String(m.name||'').trim().slice(0,16) || 'Elf';
     if (!H.players[pid]) H.players[pid] = {name, on:true};
-    H.players[pid].name = name; H.players[pid].on = true;
+    H.players[pid].name = name; H.players[pid].on = true; H.players[pid].look = cleanLook(m.look);
     conns[pid] = c; hostSave(); hostRender(); sendTo(pid);
+  } else if (m.t === 'look'){
+    if (!H.players[pid]) return; H.players[pid].look = cleanLook(m.look); hostSave(); hostRender();
   } else if (m.t === 'ans'){
     if (!H.players[pid] || H.phase!=='question' || m.qi!==H.qi || Date.now()>H.endsAt+1500) return;
     const text = String(m.text||'').trim().slice(0,60); if (!text) return;
-    (H.ans[H.qi] ||= {})[pid] = text; hostSave(); hostRender(); sendTo(pid);
+    (H.ans[H.qi] ||= {})[pid] = {a:text, s:!!m.strict}; hostSave(); hostRender(); sendTo(pid);
   }
 }
 function stateFor(pid){
@@ -374,11 +452,12 @@ function stateFor(pid){
   const show = H.phase!=='question' && H.phase!=='lobby' && (H.phase!=='reveal' || H.revealed);
   const t = totals(); const rk = ranked();
   const s = {t:'s', ph:H.phase, qi:H.qi, n:PROMPTS.length, q:P.q, left: Math.max(0,H.endsAt-Date.now()), name:p.name, rev:H.revealed,
-    mine:(H.ans[H.qi]||{})[pid] ?? null, score: show ? t[pid] : null, rank: show ? rk.findIndex(r=>r.id===pid)+1 : null, of: rk.length};
+    mine:ansText((H.ans[H.qi]||{})[pid]), look:p.look, score: show ? t[pid] : null, rank: show ? rk.findIndex(r=>r.id===pid)+1 : null, of: rk.length};
   if (show){ const r = results(H.qi)[pid]; s.pts = r.pts; s.canon = r.canon; }
   if (H.phase==='final') s.winner = rk[0]?.name;
   return s;
 }
+function ansText(e){return e==null?null:typeof e==='string'?e:e.a}
 function sendTo(pid){const c=conns[pid];if(c&&c.open){try{c.send(stateFor(pid))}catch(e){}}}
 function broadcast(){for(const pid in conns)sendTo(pid)}
 
@@ -436,7 +515,7 @@ function renderCards(ids, r, flipped){
     const label = x.a==null ? 'No answer' : x.a;
     const m = x.a==null ? 'Too slow!' : x.pts===0 ? (x.ovr?'Host says no':'Not on the list') : x.ovr ? 'Host override' : (x.canon && norm(x.canon)!==norm(x.a) ? 'Counted as “'+x.canon+'”' : x.pts===6?'A Chrillion!':'On the list');
     return `<div class="ac t${x.pts}${x.ovr?' ovr':''}${flipped?' flip':''}" data-id="${esc(id)}"><div class="in"><div class="f">❄</div>
-      <div class="b" role="button" tabindex="0" title="Tap to change points"><div class="who">${esc(p.name)}</div><div class="ans">${esc(label)}</div>
+      <div class="b" role="button" tabindex="0" title="Tap to change points"><div class="who">${pipSVG(p.look)}${esc(p.name)}</div><div class="ans">${esc(label)}</div>
       <div class="pts"><span class="m">${esc(m)}</span><span class="pt">${x.pts} pt${x.pts===1?'':'s'}</span></div></div></div></div>`;
   }).join('');
 }
@@ -469,6 +548,42 @@ function renderBoard(el, deltas){
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%')));
 }
 
+let mtnRun = 0;
+function renderMountain(el, mode, animate){
+  const run = ++mtnRun;
+  const t = totals(), r = results(H.qi), ids = Object.keys(H.players), n = Math.max(ids.length,1);
+  const rk = ranked(); const pos = {}; rk.forEach((x,i)=>pos[x.id]=i+1);
+  const top = Math.max(0, ...ids.map(id=>t[id]));
+  const L = mode==='final' ? Math.max(top,1) : Math.max(PROMPTS.length*4, top+3);
+  const prev = {}; for (const id of ids) prev[id] = mode==='final' ? 0 : Math.max(0, t[id] - (r[id]?.pts||0));
+  const g = Math.min(10, 52/n), X0=16, X1=86, Y0=15, Y1=36;
+  const at = (v,i) => { const f = Math.min(1, v/L); return {x: X0+f*(X1-X0), y: Y0+f*(Y1-Y0)+i*g}; };
+  let lanes = '';
+  ids.forEach((id,i)=>{ const a=at(0,i), b=at(L,i); lanes += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#d9c9d6" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>`; });
+  const fa = at(L,0), fb = at(L,n-1);
+  el.innerHTML = `<svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <polygon points="0,40 10,18 20,32 33,8 47,34 60,14 74,38 87,16 100,30 100,100 0,100" fill="#f3d9e1" opacity=".28"/>
+    <polygon points="0,7 16,9 100,34 100,100 0,100" fill="#fff8f1"/>
+    <polygon points="0,80 40,88 100,90 100,100 0,100" fill="#efe3ee"/>
+    ${lanes}
+    <line x1="${fa.x+1}" y1="${fa.y-6}" x2="${fb.x+1}" y2="${fb.y+3}" stroke="#c4142f" stroke-width="5" stroke-dasharray="10 8" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="summit">Summit</div>
+  <div class="grotto"><svg viewBox="0 0 100 80"><path d="M10 40 L50 8 L90 40Z" fill="#fff8f1" stroke="#c4142f" stroke-width="4"/><rect x="20" y="38" width="60" height="38" fill="#a0673a"/><rect x="42" y="52" width="16" height="24" fill="#5e0a19"/><rect x="26" y="46" width="12" height="10" fill="#f6c445"/><rect x="62" y="46" width="12" height="10" fill="#f6c445"/></svg>${mode==='final'?'Finish':'Santa’s grotto'}</div>` +
+  ids.map((id,i)=>{ const v = animate ? prev[id] : t[id]; const p = at(v,i);
+    return `<div class="rider noanim${pos[id]===1&&t[id]>0?' lead':''}" data-id="${esc(id)}" style="left:${p.x}%;top:${p.y}%;z-index:${10+i}"><div class="bub"></div>${pipSVG(H.players[id].look)}<div class="lb">${ordinal(pos[id])} · ${esc(H.players[id].name)} · ${animate?prev[id]:t[id]}</div></div>`; }).join('');
+  void el.offsetWidth; el.querySelectorAll('.rider').forEach(x=>x.classList.remove('noanim'));
+  if (!animate) return;
+  const order = ids.slice().sort((a,b)=>(t[a]-prev[a])-(t[b]-prev[b]));
+  order.forEach((id,k)=>setTimeout(()=>{
+    if (run!==mtnRun) return;
+    const i = ids.indexOf(id), d = el.querySelector(`.rider[data-id="${CSS.escape(id)}"]`); if (!d) return;
+    const p = at(t[id], i), gain = t[id]-prev[id];
+    d.style.left = p.x+'%'; d.style.top = p.y+'%'; d.classList.add('go'); setTimeout(()=>d.classList.remove('go'),1500);
+    const b = d.querySelector('.bub'); b.textContent = mode==='final' ? '' : (r[id]?.pts===6 ? 'CHRILLION! +6' : gain>0 ? '+'+gain : 'Stuck!'); b.classList.toggle('six', r[id]?.pts===6); if (b.textContent) b.classList.add('on');
+    d.querySelector('.lb').textContent = `${ordinal(pos[id])} · ${H.players[id].name} · ${t[id]}`;
+  }, 700 + k*650));
+}
 function hostRender(){
   if (!H) return;
   const ps = Object.entries(H.players);
@@ -478,7 +593,7 @@ function hostRender(){
     const url = joinURL(); $('joinUrl').textContent = url.replace(/^https?:\/\//,'').replace(/\?room=.*/,'');
     try { const q = qrcode(0,'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch(e){ $('qr').innerHTML = '<p style="color:#2b0b12;padding:20px">The QR code shows on the real game link. This is the preview.</p>'; }
     $('pCount').textContent = ps.length;
-    $('lobbyChips').innerHTML = ps.map(([id,p])=>`<span class="chip${p.on||p.bot?'':' off'}">${esc(p.name)}${p.bot?' 🤖':''}<button aria-label="Remove ${esc(p.name)}" data-kick="${esc(id)}">✕</button></span>`).join('') || '<span class="small">Waiting for the first elf…</span>';
+    $('lobbyChips').innerHTML = ps.map(([id,p])=>`<div class="pg${p.on||p.bot?'':' off'}">${pipSVG(p.look)}${esc(p.name)}${p.bot?' (test)':''}<button aria-label="Remove ${esc(p.name)}" data-kick="${esc(id)}">✕</button></div>`).join('') || `<div class="empty">${pipSVG({b:0,h:0,s:0,l:0}, true)}<span>Waiting for the first penguin…</span></div>`;
     $('bStart').disabled = ps.length===0 || !PROMPTS.length;
   } else if (H.phase==='question'){
     show('hQ');
@@ -491,12 +606,14 @@ function hostRender(){
   } else if (H.phase==='reveal'){
     if (!$('hR').classList.contains('on')){ show('hR'); if (H.revealed){ const r=results(H.qi); renderCards(Object.keys(r).sort((a,b)=>r[a].pts-r[b].pts), r, true); $('bBoard').disabled=false; renderMissed(); } else if (!revealRun) runReveal(); }
   } else if (H.phase==='board'){
+    const fresh = !$('hB').classList.contains('on');
     show('hB'); $('bNum').textContent = `After prompt ${H.qi+1} of ${PROMPTS.length}`;
     $('bNext').textContent = H.qi+1 < PROMPTS.length ? 'Next prompt' : 'Crown the winner';
-    renderBoard($('board'), true);
+    if (fresh) renderMountain($('mtn'), 'round', true);
   } else if (H.phase==='final'){
+    const fresh = !$('hF').classList.contains('on');
     show('hF'); const rk = ranked(); $('winner').textContent = rk[0]?.name || 'Nobody';
-    renderBoard($('finalBoard'), false);
+    if (fresh){ renderMountain($('finalMtn'), 'final', true); renderBoard($('finalBoard'), false); }
   }
 }
 $('lobbyChips').addEventListener('click', e => { const k = e.target.closest('[data-kick]'); if (!k) return; const id=k.dataset.kick; delete H.players[id]; try{conns[id]?.send({t:'s',ph:'gone'})}catch(_){} delete conns[id]; hostSave(); hostRender(); });
@@ -507,7 +624,7 @@ $('bPlus').onclick = () => { H.endsAt += 15000; H.allIn=true; hostSave(); broadc
 $('bEnd').onclick = () => endQuestion();
 $('bSkip').onclick = () => finishReveal();
 $('bBoard').onclick = () => { H.phase='board'; hostSave(); broadcast(); hostRender(); };
-$('bBack').onclick = () => { H.phase='reveal'; hostSave(); broadcast(); $('hR').classList.remove('on'); hostRender(); };
+$('bBack').onclick = () => { mtnRun++; H.phase='reveal'; hostSave(); broadcast(); $('hR').classList.remove('on'); hostRender(); };
 $('bNext').onclick = () => { if (H.qi+1 < PROMPTS.length) startQuestion(H.qi+1); else { H.phase='final'; hostSave(); broadcast(); hostRender(); } };
 $('bAgain').onclick = () => { hostNew(true); broadcast(); hostRender(); };
 $('secs').onchange = () => { H.secs = +$('secs').value; hostSave(); };
@@ -522,7 +639,7 @@ document.addEventListener('keydown', e => {
 const BOT_NAMES = ['Jingles','Tinsel','Sprout','Nutmeg','Crumpet','Holly','Figgy','Sleet'];
 $('bBots').onclick = () => {
   const have = Object.values(H.players).filter(p=>p.bot).length;
-  for (let i=0;i<3;i++){ const id='bot-'+Math.random().toString(36).slice(2,8); H.players[id]={name:BOT_NAMES[(have+i)%BOT_NAMES.length],bot:true,on:true}; }
+  for (let i=0;i<3;i++){ const id='bot-'+Math.random().toString(36).slice(2,8); H.players[id]={name:BOT_NAMES[(have+i)%BOT_NAMES.length],bot:true,on:true,look:randLook()}; }
   hostSave(); hostRender();
 };
 function botsAnswer(qi){
@@ -534,7 +651,7 @@ function botsAnswer(qi){
       const roll = Math.random(); let text;
       if (roll<.12) text = junk[Math.random()*junk.length|0];
       else { const t = roll<.45?1:roll<.65?2:roll<.78?3:roll<.88?4:roll<.95?5:6; const list = P['p'+t]||P.p1; text = list[Math.random()*list.length|0].split('|').pop(); if (Math.random()<.3) text = text.toLowerCase()+'s'; }
-      (H.ans[qi] ||= {})[id] = text; hostSave(); hostRender();
+      (H.ans[qi] ||= {})[id] = {a:text, s:false}; hostSave(); hostRender();
     }, 2000 + Math.random()*Math.min(15000, H.secs*500));
   }
 }
@@ -542,7 +659,8 @@ function botsAnswer(qi){
 /* =====================================================================
    PLAYER (phone)
    ===================================================================== */
-let me = {pid: store.get('chr-pid'), name: store.get('chr-name')||'', code:''};
+let me = {pid: store.get('chr-pid'), name: store.get('chr-name')||'', code:'', look: cleanLook(store.get('chr-look') || randLook())};
+store.set('chr-look', me.look);
 if (!me.pid){ me.pid = 'p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36); store.set('chr-pid', me.pid); }
 let pPeer=null, pConn=null, pState=null, pLeftAt=0, pTimer=null, joined=false, retryT=null, draft='';
 
@@ -575,7 +693,7 @@ function playerConnect(){
 function openConn(){
   if (pConn){ try{pConn.close()}catch(_){} }
   const c = pPeer.connect(ID_PREFIX + me.code, {reliable:true}); pConn = c;
-  c.on('open', () => { status(''); c.send({t:'hi', pid:me.pid, name:me.name}); });
+  c.on('open', () => { status(''); c.send({t:'hi', pid:me.pid, name:me.name, look:me.look}); });
   c.on('data', m => { if (c===pConn) playerState(m); });
   c.on('close', () => { if (c===pConn && joined){ status('Lost the TV, retrying…'); retryT = setTimeout(openConn, 2000); } });
 }
@@ -587,17 +705,36 @@ function playerState(s){
   $('pMe').textContent = s.name; $('pScore').textContent = s.score==null ? (prev?.scoreShown ?? '') : s.score + ' pts';
   if (s.score!=null) pState.scoreShown = s.score+' pts'; else if (prev) pState.scoreShown = prev.scoreShown;
   const b = $('pBody'); clearInterval(pTimer);
-  const pip = '<svg class="pip" viewBox="0 0 400 300" aria-hidden="true"><use href="#pipsym"/></svg>';
+  const pip = '<div class="pip">' + pipSVG(me.look, true) + '</div>';
   if (s.ph==='lobby'){
-    b.innerHTML = pip + `<h1 class="big">You're in, ${esc(s.name)}!</h1><p>Eyes on the TV. The first prompt is coming.</p>`;
+    if (prev && prev.ph==='lobby' && $('lookBox')) return;
+    b.innerHTML = `<h1 class="big">You're in, ${esc(s.name)}!</h1><p style="margin:0">Style your penguin while everyone joins. It's the one that slides down the mountain on the TV.</p>
+      <div class="look" id="lookBox"><div id="lookPrev" style="width:220px;margin:0 auto"></div>
+      <h3>Penguin</h3><div class="sw" data-k="b"></div><h3>Hat</h3><div class="sw" data-k="h"></div><h3>Scarf</h3><div class="sw" data-k="s"></div><h3>Sled</h3><div class="sw" data-k="l"></div></div>`;
+    drawLook();
+    $('lookBox').addEventListener('click', e => { const bt = e.target.closest('button[data-v]'); if (!bt) return;
+      me.look[bt.parentElement.dataset.k] = +bt.dataset.v; me.look = cleanLook(me.look); store.set('chr-look', me.look); drawLook();
+      try{ pConn.send({t:'look', pid:me.pid, look:me.look}) }catch(_){} });
   } else if (s.ph==='question'){
     const keep = prev && prev.ph==='question' && prev.qi===s.qi && document.getElementById('aIn');
     if (keep){ updateLocked(); return tickPhone(); }
     draft = '';
     b.innerHTML = `<span class="tag">Prompt ${s.qi+1} of ${s.n} · <b id="pT"></b>s</span><h1 class="big">${esc(s.q)}</h1>
       <form id="aForm" class="ansbox" style="display:flex;flex-direction:column;gap:12px"><input id="aIn" maxlength="60" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="go" style="min-height:60px;font-size:20px">Lock it in</button></form>
+      <div class="dym" id="dym" hidden><b id="dymQ"></b><button class="go" id="dymYes" type="button"></button><button id="dymNo" type="button"></button></div>
       <p id="locked" class="small"></p>`;
-    $('aForm').addEventListener('submit', e => { e.preventDefault(); const v=$('aIn').value.trim(); if(!v) return; try{pConn.send({t:'ans',pid:me.pid,qi:s.qi,text:v})}catch(_){} $('locked').textContent='Sending…'; });
+    const send = (text, strict) => { try{pConn.send({t:'ans',pid:me.pid,qi:s.qi,text,strict})}catch(_){} $('dym').hidden = true; $('locked').textContent='Sending…'; };
+    $('aForm').addEventListener('submit', e => { e.preventDefault(); const v=$('aIn').value.trim(); if(!v) return;
+      const j = judge(v, s.qi);
+      if (j.canon && !j.exact){
+        $('dymQ').textContent = 'Did you mean “' + j.canon + '”?';
+        $('dymYes').textContent = 'Yes, use “' + j.canon + '”'; $('dymNo').textContent = 'No, keep “' + v + '”';
+        $('dymYes').onclick = () => { $('aIn').value = j.canon; send(j.canon, false); };
+        $('dymNo').onclick = () => send(v, true);
+        $('dym').hidden = false; return;
+      }
+      send(v, false); });
+    $('aIn').addEventListener('input', () => { $('dym').hidden = true; });
     if (!s.mine) $('aIn').focus();
     updateLocked(); tickPhone();
   } else if (s.ph==='reveal' && !s.rev){
@@ -609,6 +746,13 @@ function playerState(s){
   } else if (s.ph==='final'){
     b.innerHTML = pip + `<h1 class="big">${s.rank===1?'You won! 🎉':'You came '+ordinal(s.rank)}</h1><p>${esc(s.winner)} takes the crown with Chrillion points galore. You finished on ${s.score} pts.</p>`;
   }
+}
+function drawLook(){
+  $('lookPrev').innerHTML = pipSVG(me.look, true);
+  document.querySelectorAll('#lookBox .sw').forEach(w => { const k = w.dataset.k, n = LOOK_KEYS.find(x=>x[0]===k)[1];
+    w.innerHTML = Array.from({length:n},(_,v)=> k==='h'
+      ? `<button type="button" data-v="${v}" aria-pressed="${me.look[k]===v}">${LOOK.hN[v]}</button>`
+      : `<button type="button" class="dot" data-v="${v}" aria-pressed="${me.look[k]===v}" aria-label="${LOOK[k+'N'][v]}" style="background:${LOOK[k][v]}"></button>`).join(''); });
 }
 function updateLocked(){const l=$('locked');if(l&&pState)l.innerHTML=pState.mine?'Locked in: <b>'+esc(pState.mine)+'</b>. You can change it until time runs out.':''}
 function tickPhone(){clearInterval(pTimer);const f=()=>{const t=$('pT');if(!t)return clearInterval(pTimer);t.textContent=Math.max(0,Math.ceil((pLeftAt-Date.now())/1000))};f();pTimer=setInterval(f,250)}
