@@ -175,6 +175,14 @@ main{position:relative;z-index:1;min-height:100%}
 .look{background:#00000026;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .look h3{font-size:16px;font-family:Nunito;font-weight:800;margin:0}
 .bounce{background:#00000040;border-radius:16px;padding:12px;font-weight:800;color:var(--gold)}
+.bounce.good{background:var(--snow);color:var(--ink)}
+.phone.top{justify-content:flex-start;padding-top:8px}
+.phone .qtext{font-family:Fredoka,Nunito,sans-serif;font-size:clamp(24px,6.5vw,34px);line-height:1.1;margin:0}
+.ansbox{display:flex;flex-direction:column;gap:10px}
+.ansbox .go{min-height:60px;font-size:22px}
+.done{background:var(--snow);color:var(--ink);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.done .mine{font-family:Fredoka,Nunito,sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.1;overflow-wrap:anywhere}
+.linkish{background:none;box-shadow:none;color:var(--snow);text-decoration:underline;font-size:16px;min-height:44px;align-self:center}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .dym{background:var(--snow);color:var(--ink);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -303,7 +311,7 @@ summary{cursor:pointer;font-weight:800}
   </section>
 
   <!-- PHONE: JOIN -->
-  <section class="view phone" id="pJoin">
+  <section class="view phone top" id="pJoin">
     <svg class="pip" viewBox="0 0 400 300" aria-hidden="true"><use href="#pipsym"/></svg>
     <h1 class="big" style="text-align:center">Join Chrillion</h1>
     <form id="joinForm" style="display:flex;flex-direction:column;gap:12px">
@@ -807,7 +815,7 @@ function botsAnswer(qi){
 let me = {pid: store.get('chr-pid'), name: store.get('chr-name')||'', code:'', look: cleanLook(store.get('chr-look') || randLook())};
 store.set('chr-look', me.look);
 if (!me.pid){ me.pid = 'p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36); store.set('chr-pid', me.pid); }
-let pPeer=null, pConn=null, pState=null, pLeftAt=0, pTimer=null, joined=false, retryT=null, draft='';
+let pPeer=null, pConn=null, pState=null, pLeftAt=0, pTimer=null, joined=false, retryT=null, editing=false, sending=null;
 
 function startJoin(code){
   show('pJoin'); $('jCode').value = code||''; $('jName').value = me.name;
@@ -849,7 +857,7 @@ function playerState(s){
   show('pPlay');
   $('pMe').textContent = s.name; $('pScore').textContent = s.score==null ? (prev?.scoreShown ?? '') : s.score + ' pts';
   if (s.score!=null) pState.scoreShown = s.score+' pts'; else if (prev) pState.scoreShown = prev.scoreShown;
-  const b = $('pBody'); clearInterval(pTimer);
+  const b = $('pBody'); clearInterval(pTimer); $('pPlay').classList.remove('top');
   const pip = '<div class="pip">' + pipSVG(me.look, true) + '</div>';
   if (s.ph==='lobby'){
     if (prev && prev.ph==='lobby' && $('lookBox')) return;
@@ -861,31 +869,34 @@ function playerState(s){
       me.look[bt.parentElement.dataset.k] = +bt.dataset.v; me.look = cleanLook(me.look); store.set('chr-look', me.look); drawLook();
       try{ pConn.send({t:'look', pid:me.pid, look:me.look}) }catch(_){} });
   } else if (s.ph==='question'){
-    const keep = prev && prev.ph==='question' && prev.qi===s.qi && document.getElementById('aIn');
-    if (keep){ updateLocked(); return tickPhone(); }
-    draft = '';
-    b.innerHTML = `<span class="tag">Prompt ${s.qi+1} of ${s.n} · <b id="pT"></b>s</span><h1 class="big">${esc(s.q)}</h1>
-      <form id="aForm" class="ansbox" style="display:flex;flex-direction:column;gap:12px"><input id="aIn" maxlength="60" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="go" style="min-height:60px;font-size:20px">Lock it in</button></form>
-      <div class="dym" id="dym" hidden><b id="dymQ"></b><button class="go" id="dymYes" type="button"></button><button id="dymNo" type="button">No, I'll try something else</button></div>
-      <div class="bounce" id="bounce" role="status" hidden></div>
-      <p id="locked" class="small"></p>`;
-    const send = (text) => { try{pConn.send({t:'ans',pid:me.pid,qi:s.qi,text})}catch(_){} $('dym').hidden = true; $('bounce').hidden = true; $('locked').textContent='Sending…'; $('aIn').value=''; };
-    const bounce = msg => { const bo=$('bounce'); bo.textContent = msg; bo.hidden = false; bo.classList.remove('shake'); void bo.offsetWidth; bo.classList.add('shake'); $('aIn').select(); };
+    $('pPlay').classList.add('top');
+    const sameQ = prev && prev.ph==='question' && prev.qi===s.qi;
+    if (!sameQ){ editing = false; sending = null; }
+    if (sending && s.mine && norm(s.mine)===norm(sending)) { sending = null; editing = false; }
+    const head = `<span class="tag">Prompt ${s.qi+1} of ${s.n} · <b id="pT"></b>s left</span><h1 class="qtext">${esc(s.q)}</h1>`;
+    if (s.mine && !editing && !sending){
+      if (sameQ && $('doneBox') && prev.mine===s.mine) return tickPhone();
+      b.innerHTML = head + `<div class="done" id="doneBox"><span class="small">Your answer is in</span><b class="mine">${esc(s.mine)}</b><span class="small">✅ Locked in. Watch the TV!</span></div>
+        <div class="pip" style="width:150px">${pipSVG(me.look,false)}</div>
+        <button type="button" class="linkish" id="chg">Change my answer</button>`;
+      $('chg').onclick = () => { editing = true; playerState(pState); };
+      return tickPhone();
+    }
+    if (sameQ && $('aIn')) return tickPhone();
+    b.innerHTML = head + `<div class="bounce" id="bounce" role="status" hidden></div>
+      <form id="aForm" class="ansbox"><input id="aIn" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Type your answer" aria-label="Your answer"><button class="go" id="aGo">Submit</button></form>
+      ${s.mine ? `<p class="small">Current answer: <b>${esc(s.mine)}</b></p>` : ''}`;
+    const msg = (m, good) => { const bo=$('bounce'); bo.innerHTML = m; bo.hidden = false; bo.classList.toggle('good', !!good); bo.classList.remove('shake'); void bo.offsetWidth; if(!good) bo.classList.add('shake'); };
     $('aForm').addEventListener('submit', e => { e.preventDefault(); const v=$('aIn').value.trim(); if(!v) return;
-      $('dym').hidden = true;
       const j = judge(v, s.qi);
-      if (j.exact){ send(v); return; }
-      if (j.canon){
-        $('dymQ').textContent = 'Did you mean “' + j.canon + '”?';
-        $('dymYes').textContent = 'Yes, lock in “' + j.canon + '”';
-        $('dymYes').onclick = () => send(j.canon);
-        $('dymNo').onclick = () => { $('dym').hidden = true; bounce('Not on the list. Try again!'); };
-        $('dym').hidden = false; return;
-      }
-      bounce('“' + v + '” isn’t on the list. Try again!'); });
-    $('aIn').addEventListener('input', () => { $('dym').hidden = true; $('bounce').hidden = true; });
-    if (!s.mine) $('aIn').focus();
-    updateLocked(); tickPhone();
+      if (j.exact){ sending = v; try{pConn.send({t:'ans',pid:me.pid,qi:s.qi,text:v})}catch(_){} $('aGo').disabled = true; $('aGo').textContent = 'Sending…';
+        setTimeout(()=>{ if (sending===v){ sending=null; editing=false; if(pState && pState.mine) playerState(pState); else { const g=$('aGo'); if(g){g.disabled=false;g.textContent='Submit'} msg('Hmm, that didn’t reach the TV. Tap Submit again.'); } } }, 4000);
+        return; }
+      if (j.canon){ $('aIn').value = j.canon; msg('Did you mean <b>“' + esc(j.canon) + '”</b>? Tap <b>Submit</b> again to lock it in, or type something else.', true); return; }
+      msg('“' + esc(v) + '” isn’t on the list. Try again!'); $('aIn').select(); });
+    $('aIn').addEventListener('input', () => { $('bounce').hidden = true; });
+    $('aIn').focus();
+    tickPhone();
   } else if (s.ph==='reveal' && !s.rev){
     b.innerHTML = pip + `<h1 class="big">Eyes on the TV!</h1><p>${s.mine ? 'You said <b>'+esc(s.mine)+'</b>. Fingers crossed.' : 'You didn\'t answer that one.'}</p>`;
   } else if (s.ph==='reveal' || s.ph==='board'){
@@ -903,7 +914,6 @@ function drawLook(){
       ? `<button type="button" data-v="${v}" aria-pressed="${me.look[k]===v}">${LOOK[k+'N'][v]}</button>`
       : `<button type="button" class="dot" data-v="${v}" aria-pressed="${me.look[k]===v}" aria-label="${LOOK[k+'N'][v]}" style="background:${LOOK[k][v]}"></button>`).join(''); });
 }
-function updateLocked(){const l=$('locked');if(l&&pState)l.innerHTML=pState.mine?'Locked in: <b>'+esc(pState.mine)+'</b>. You can swap it for another answer until time runs out.':'Only answers on the hidden list are accepted. Keep guessing!'}
 function tickPhone(){clearInterval(pTimer);const f=()=>{const t=$('pT');if(!t)return clearInterval(pTimer);t.textContent=Math.max(0,Math.ceil((pLeftAt-Date.now())/1000))};f();pTimer=setInterval(f,250)}
 function ordinal(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 
