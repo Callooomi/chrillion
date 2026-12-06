@@ -73,7 +73,7 @@ main{position:relative;z-index:1;min-height:100%}
 .bub.no{background:#ffd9de;color:#a3162f;text-decoration:line-through}.bub.no::after{border-top-color:#ffd9de}
 .bub.pop{animation:pop .35s ease-out}
 @keyframes pop{from{transform:translateX(-50%) scale(.4)}}
-.flame{transform-origin:50% 100%;animation:flk .5s ease-in-out infinite alternate}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flk .5s ease-in-out infinite alternate}
 .flame:nth-child(2){animation-duration:.7s}.flame:nth-child(3){animation-duration:.6s}
 @keyframes flk{to{transform:scaleY(.86) scaleX(1.06)}}
 /* play */
@@ -178,7 +178,7 @@ main{position:relative;z-index:1;min-height:100%}
       <div class="scene" id="playScene"></div>
       <div class="said"><h3>Said so far: <span id="saidN">0</span></h3><div class="chips" id="saidList"></div><div id="rejBox"></div></div>
     </div>
-    <div class="foot"><span class="small grow" id="turnMsg"></span><button class="ghost" id="bSkipCat">New category</button><button class="ghost" id="bEndGame">End game</button></div>
+    <div class="foot"><span class="small grow" id="turnMsg"></span><button class="gold" id="bPlus">+10 seconds</button><button class="ghost" id="bSkipCat">New category</button><button class="ghost" id="bEndGame">End game</button></div>
   </section>
 
   <section class="view" id="hOver">
@@ -469,7 +469,7 @@ function hostTick(){
     return;
   }
   if (now > H.turnEnds + 700) return timeout();
-  const left = Math.max(0, H.turnEnds - now), frac = left/(H.secs*1000);
+  const left = Math.max(0, H.turnEnds - now), frac = Math.min(1, left/(H.secs*1000));
   $('tNum').textContent = Math.ceil(left/1000); $('tArc').setAttribute('stroke-dashoffset', String(100 - frac*100));
   $('timer').classList.toggle('low', left < 3500);
 }
@@ -560,6 +560,7 @@ $('lobbyChips').addEventListener('click', e => { const b = e.target.closest('[da
 $('secs').onchange = () => { if (H){ H.secs = +$('secs').value; hostSave(); } };
 $('bStart').onclick = () => { H.secs = +$('secs').value; startGame(); };
 $('bNewRoom').onclick = () => { hostNew(false); connectHostPeer(); hostRender(); };
+$('bPlus').onclick = () => { if (H.phase!=='play' || H.beat) return; H.turnEnds = Math.max(H.turnEnds, Date.now()) + 10000; hostSave(); broadcast(); };
 $('bSkipCat').onclick = () => { if (H.phase!=='play') return; newCat(); H.beat = {kind:'cat', until: Date.now()+BEAT_MS.cat}; hostSave(); hostRender(); broadcast(); };
 $('bEndGame').onclick = () => { if (H.phase!=='play') return; H.phase='lobby'; H.beat=null; for (const id in H.players) P(id).late=false; hostSave(); hostRender(); broadcast(); };
 $('bAgain').onclick = () => { for (const id in H.players) P(id).late=false; startGame(); };
