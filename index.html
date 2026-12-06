@@ -476,7 +476,7 @@ function hostRender(){
     show('hLobby');
     $('roomCode').textContent = H.code;
     const url = joinURL(); $('joinUrl').textContent = url.replace(/^https?:\/\//,'').replace(/\?room=.*/,'');
-    try { const q = qrcode(0,'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch(e){ $('qr').textContent = url; }
+    try { const q = qrcode(0,'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } catch(e){ $('qr').innerHTML = '<p style="color:#2b0b12;padding:20px">The QR code shows on the real game link. This is the preview.</p>'; }
     $('pCount').textContent = ps.length;
     $('lobbyChips').innerHTML = ps.map(([id,p])=>`<span class="chip${p.on||p.bot?'':' off'}">${esc(p.name)}${p.bot?' 🤖':''}<button aria-label="Remove ${esc(p.name)}" data-kick="${esc(id)}">✕</button></span>`).join('') || '<span class="small">Waiting for the first elf…</span>';
     $('bStart').disabled = ps.length===0 || !PROMPTS.length;
