@@ -74,6 +74,11 @@ main{position:relative;z-index:1;min-height:100%}
 .ac.ovr{outline:3px dashed var(--bg);outline-offset:-5px}
 .ac.pop{animation:popin .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popin{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+.allans{margin-top:auto;background:#00000030;border-radius:12px;padding:6px 8px;color:var(--snow)}
+.allans summary{font-weight:800;font-size:13px;min-height:32px;display:flex;align-items:center;justify-content:center}
+.allans ul{list-style:none;margin:6px 0 0;padding:0;max-height:46vh;overflow:auto;font-size:13px;line-height:1.35}
+.allans li{padding:2px 4px;border-bottom:1px solid #ffffff14}
+.allans li.hit{color:var(--gold);font-weight:800}
 .srch{display:flex;flex-direction:column;gap:8px;max-width:560px}
 .srch input{min-height:48px;font-size:18px}
 .srch .chips{margin:0}.chip.sr{color:var(--ink)}.chip.sr.t0{background:#d8d2d3}.chip.sr.t1{background:#ffe1e6}.chip.sr.t2{background:#ffc6cf}.chip.sr.t3{background:#bfe6d2}.chip.sr.t4{background:#8fd3b1}.chip.sr.t5{background:#4fb487;color:#fff}.chip.sr.t6{background:var(--ink);color:var(--gold)}
@@ -142,7 +147,9 @@ main{position:relative;z-index:1;min-height:100%}
 .rider svg{width:100%;display:block;transform:rotate(8deg);filter:drop-shadow(0 4px 2px #0003)}
 .rider::before{content:'';position:absolute;left:-45%;bottom:4%;width:70%;height:30%;background:radial-gradient(#fff 0,#fff0 70%);opacity:0;transition:opacity .3s}
 .rider.go::before{opacity:1}
-.rider .lb{position:absolute;right:88%;top:40%;white-space:nowrap;background:var(--ink);color:var(--snow);border-radius:999px;padding:1px 10px;font-weight:800;font-size:clamp(12px,1.2vw,16px)}
+.mtn.moving .rider .lb{opacity:0}
+.mtn.calm .rider .bub{opacity:0}
+.rider .lb{transition:opacity .5s;position:absolute;right:88%;top:40%;white-space:nowrap;background:var(--ink);color:var(--snow);border-radius:999px;padding:1px 10px;font-weight:800;font-size:clamp(12px,1.2vw,16px)}
 .rider.lead .lb{background:var(--gold);color:var(--ink)}
 .rider .bub{position:absolute;left:96%;top:10%;transform:translate(-8px,0) scale(.6);opacity:0;font-family:Fredoka;font-size:clamp(20px,2.4vw,34px);color:var(--ink);text-shadow:0 2px 0 #fff;transition:all .4s cubic-bezier(.3,1.6,.5,1);white-space:nowrap}
 .rider .bub.on{opacity:1;transform:translate(0,0) scale(1)}
@@ -167,6 +174,9 @@ main{position:relative;z-index:1;min-height:100%}
 .sw .dot{width:44px;padding:0}
 .look{background:#00000026;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .look h3{font-size:16px;font-family:Nunito;font-weight:800;margin:0}
+.bounce{background:#00000040;border-radius:16px;padding:12px;font-weight:800;color:var(--gold)}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .dym{background:var(--snow);color:var(--ink);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
 details{background:#00000022;border-radius:16px;padding:10px 14px}
 summary{cursor:pointer;font-weight:800}
@@ -388,7 +398,7 @@ function status(t){const s=$('status');s.hidden=!t;s.textContent=t||''}
 
 /* ---------- answer matching ---------- */
 function norm(s){
-  let w = String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' and ').replace(/\bx-?mas\b/g,' christmas ').replace(/['’`.!]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+  let w = String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\([^)]*\)/g,' ').replace(/&/g,' and ').replace(/\bx-?mas\b/g,' christmas ').replace(/['’`.!?]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
   while (w.length>1 && ['the','a','an','some','my'].includes(w[0])) w.shift();
   w = w.map(x => x.length<=3 ? x : x.replace(/ies$/,'y').replace(/(ch|sh|ss|x)es$/,'$1').replace(/([^s])s$/,'$1'));
   return w.join('');
@@ -499,8 +509,8 @@ function hostMsg(c, m){
     if (!H.players[pid]) return; H.players[pid].look = cleanLook(m.look); hostSave(); hostRender();
   } else if (m.t === 'ans'){
     if (!H.players[pid] || H.phase!=='question' || m.qi!==H.qi || Date.now()>H.endsAt+1500) return;
-    const text = String(m.text||'').trim().slice(0,60); if (!text) return;
-    (H.ans[H.qi] ||= {})[pid] = {a:text, s:!!m.strict}; hostSave(); hostRender(); sendTo(pid);
+    const text = String(m.text||'').trim().slice(0,60); if (!text || !judge(text, H.qi, true).exact) return;
+    (H.ans[H.qi] ||= {})[pid] = {a:text, s:true}; hostSave(); hostRender(); sendTo(pid);
   }
 }
 function stateFor(pid){
@@ -540,7 +550,7 @@ function endQuestion(){
   hostSave(); broadcast(); show('hR'); runReveal();
 }
 const TIERS = [0,1,2,3,4,5,6];
-const tierName = t => t===6 ? 'CHRILLION' : t===0 ? 'Not on the list' : t===1 ? '1 point' : t+' points';
+const tierName = t => t===6 ? 'CHRILLION' : t===0 ? 'No answer' : t===1 ? '1 point' : t+' points';
 function cardHTML(id, x){
   const p = H.players[id]; const label = x.a==null ? 'No answer' : x.a;
   const m = x.a==null ? 'Too slow!' : x.pts===0 ? (x.ovr?'Host says no':'') : x.ovr ? 'Host override' : (x.canon && norm(x.canon)!==norm(x.a) ? 'Counted as “'+x.canon+'”' : '');
@@ -549,11 +559,17 @@ function cardHTML(id, x){
 function renderCols(shown, r){
   $('rNum').textContent = `Prompt ${H.qi+1} of ${PROMPTS.length}`;
   $('rText').textContent = PROMPTS[H.qi].q;
-  $('cards').innerHTML = TIERS.map(t => `<div class="col t${t}"><div class="ch">${tierName(t)}</div>${Object.keys(r).filter(id=>shown.has(id)&&r[id].pts===t).map(id=>cardHTML(id,r[id])).join('')}</div>`).join('');
+  const P = PROMPTS[H.qi], done = shown.size === Object.keys(r).length;
+  const said = new Set(Object.values(r).map(x=>x.canon).filter(Boolean));
+  $('cards').innerHTML = TIERS.map(t => { const all = t ? (P['p'+t]||[]).map(e=>e.split('|')[0]) : [];
+    const list = done && all.length ? `<details class="allans" data-t="${t}"${openTiers.has(t)?' open':''}><summary>${t===6?'Show the Chrillion':'See all '+all.length}</summary><ul>${all.map(c=>`<li${said.has(c)?' class="hit"':''}>${esc(c)}</li>`).join('')}</ul></details>` : '';
+    return `<div class="col t${t}"><div class="ch">${tierName(t)}</div>${Object.keys(r).filter(id=>shown.has(id)&&r[id].pts===t).map(id=>cardHTML(id,r[id])).join('')}${list}</div>`; }).join('');
   $('pend').innerHTML = Object.keys(r).filter(id=>!shown.has(id)).map(id=>`<span class="chip pc">${pipSVG(H.players[id].look)}${esc(H.players[id].name)}</span>`).join('');
 }
+let openTiers = new Set();
+$('cards').addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('details[data-t]'); if (!d) return; const t = +d.dataset.t; d.open ? openTiers.add(t) : openTiers.delete(t); }, true);
 async function runReveal(){
-  const run = ++revealRun;
+  const run = ++revealRun; openTiers = new Set();
   const r = results(H.qi);
   const ids = Object.keys(r).sort((a,b)=>r[a].pts-r[b].pts || (r[a].a==null)-(r[b].a==null));
   const shown = new Set();
@@ -665,7 +681,7 @@ function renderMountain(el, mode, animate){
     const pts = steps.map(st=>at(st.t[id], st.lane[id]));
     const upto = (animate && !fin) ? pts.slice(0, K) : pts;
     const d = upto.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
-    const line = (dd, extra='') => `<path d="${dd}" fill="none" stroke="#0004" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" ${extra}/><path d="${dd}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" ${extra}/>`;
+    const line = (dd, extra='') => `<path d="${dd}" fill="none" stroke="${col}" stroke-opacity=".4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 0" vector-effect="non-scaling-stroke" ${extra}/>`;
     if (fin && animate) trails += `<g class="trail slow" style="opacity:0" data-tr>${line(d)}</g>`;
     else if (upto.length>1) trails += line(d);
     if (animate && !fin && K>=1){ const a=pts[K-1]; segs += `<g data-seg="${esc(id)}" data-a="${a.x},${a.y}">${line(`M${a.x} ${a.y} L${a.x} ${a.y}`)}</g>`; }
@@ -690,8 +706,10 @@ function renderMountain(el, mode, animate){
   <div class="grotto">${GROTTO_SVG}${fin?'Finish':'Santa’s grotto'}</div>` +
   ids.map((id,i)=>{ const st = (animate && !fin && K>=1) ? P0 : S; const p = at(st.t[id], st.lane[id]); const rk = st.lane[id]+1;
     return `<div class="rider noanim${S.lane[id]===0&&S.t[id]>0&&!(animate&&!fin)?' lead':''}" data-id="${esc(id)}" style="left:${p.x}%;top:${p.y}%;z-index:${20-st.lane[id]}"><div class="bub"></div>${pipSVG(H.players[id].look)}<div class="lb">${ordinal(rk)} · ${esc(H.players[id].name)} · ${st.t[id]}</div></div>`; }).join('');
+  el.classList.remove('moving','calm'); if (animate) el.classList.add('moving');
   void el.offsetWidth; el.querySelectorAll('.rider').forEach(x=>x.classList.remove('noanim'));
   if (fin && animate){
+    setTimeout(()=>{ if (run===mtnRun) el.classList.remove('moving'); }, 2600);
     requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('[data-tr]').forEach(t=>t.style.opacity='1')));
     setTimeout(()=>{ if (run!==mtnRun) return; const s=document.createElement('div'); s.className='santa'; s.innerHTML=SANTA_SVG; el.appendChild(s); }, 1800);
     return;
@@ -709,7 +727,7 @@ function renderMountain(el, mode, animate){
       const step = now => { if (run!==mtnRun) return; const u = Math.min(1,(now-t0)/1500), e = ease(u); const x = ax+(p.x-ax)*e, y = ay+(p.y-ay)*e; ps.forEach(q=>q.setAttribute('d',`M${ax} ${ay} L${x} ${y}`)); if (u<1) requestAnimationFrame(step); };
       requestAnimationFrame(step); }
     const b = d.querySelector('.bub'); b.textContent = r[id]?.pts===6 ? 'CHRILLION! +6' : gain>0 ? '+'+gain : 'Stuck!'; b.classList.toggle('six', r[id]?.pts===6); b.classList.add('on');
-    if (k===order.length-1) setTimeout(()=>{ if (run!==mtnRun) return; el.querySelectorAll('.rider').forEach(x=>{ const id2=x.dataset.id; x.classList.toggle('lead', S.lane[id2]===0 && S.t[id2]>0); x.querySelector('.lb').textContent = `${ordinal(S.lane[id2]+1)} · ${H.players[id2].name} · ${S.t[id2]}`; }); }, 1600);
+    if (k===order.length-1) setTimeout(()=>{ if (run!==mtnRun) return; el.classList.remove('moving'); setTimeout(()=>{ if (run===mtnRun) el.classList.add('calm'); }, 2500); el.querySelectorAll('.rider').forEach(x=>{ const id2=x.dataset.id; x.classList.toggle('lead', S.lane[id2]===0 && S.t[id2]>0); x.querySelector('.lb').textContent = `${ordinal(S.lane[id2]+1)} · ${H.players[id2].name} · ${S.t[id2]}`; }); }, 1600);
   }, 700 + k*650));
 }
 function hostRender(){
@@ -777,8 +795,7 @@ function botsAnswer(qi){
     setTimeout(()=>{
       if (!H || H.phase!=='question' || H.qi!==qi) return;
       const roll = Math.random(); let text;
-      if (roll<.12) text = junk[Math.random()*junk.length|0];
-      else { const t = roll<.45?1:roll<.65?2:roll<.78?3:roll<.88?4:roll<.95?5:6; const list = P['p'+t]||P.p1; text = list[Math.random()*list.length|0].split('|').pop(); if (Math.random()<.3) text = text.toLowerCase()+'s'; }
+      { const t = roll<.45?1:roll<.65?2:roll<.78?3:roll<.88?4:roll<.95?5:6; const list = P['p'+t]||P.p1; text = list[Math.random()*list.length|0].split('|').pop(); if (Math.random()<.3) text = text.toLowerCase()+'s'; }
       (H.ans[qi] ||= {})[id] = {a:text, s:false}; hostSave(); hostRender();
     }, 2000 + Math.random()*Math.min(15000, H.secs*500));
   }
@@ -849,20 +866,24 @@ function playerState(s){
     draft = '';
     b.innerHTML = `<span class="tag">Prompt ${s.qi+1} of ${s.n} · <b id="pT"></b>s</span><h1 class="big">${esc(s.q)}</h1>
       <form id="aForm" class="ansbox" style="display:flex;flex-direction:column;gap:12px"><input id="aIn" maxlength="60" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="go" style="min-height:60px;font-size:20px">Lock it in</button></form>
-      <div class="dym" id="dym" hidden><b id="dymQ"></b><button class="go" id="dymYes" type="button"></button><button id="dymNo" type="button"></button></div>
+      <div class="dym" id="dym" hidden><b id="dymQ"></b><button class="go" id="dymYes" type="button"></button><button id="dymNo" type="button">No, I'll try something else</button></div>
+      <div class="bounce" id="bounce" role="status" hidden></div>
       <p id="locked" class="small"></p>`;
-    const send = (text, strict) => { try{pConn.send({t:'ans',pid:me.pid,qi:s.qi,text,strict})}catch(_){} $('dym').hidden = true; $('locked').textContent='Sending…'; };
+    const send = (text) => { try{pConn.send({t:'ans',pid:me.pid,qi:s.qi,text})}catch(_){} $('dym').hidden = true; $('bounce').hidden = true; $('locked').textContent='Sending…'; $('aIn').value=''; };
+    const bounce = msg => { const bo=$('bounce'); bo.textContent = msg; bo.hidden = false; bo.classList.remove('shake'); void bo.offsetWidth; bo.classList.add('shake'); $('aIn').select(); };
     $('aForm').addEventListener('submit', e => { e.preventDefault(); const v=$('aIn').value.trim(); if(!v) return;
+      $('dym').hidden = true;
       const j = judge(v, s.qi);
-      if (j.canon && !j.exact){
+      if (j.exact){ send(v); return; }
+      if (j.canon){
         $('dymQ').textContent = 'Did you mean “' + j.canon + '”?';
-        $('dymYes').textContent = 'Yes, use “' + j.canon + '”'; $('dymNo').textContent = 'No, keep “' + v + '”';
-        $('dymYes').onclick = () => { $('aIn').value = j.canon; send(j.canon, false); };
-        $('dymNo').onclick = () => send(v, true);
+        $('dymYes').textContent = 'Yes, lock in “' + j.canon + '”';
+        $('dymYes').onclick = () => send(j.canon);
+        $('dymNo').onclick = () => { $('dym').hidden = true; bounce('Not on the list. Try again!'); };
         $('dym').hidden = false; return;
       }
-      send(v, false); });
-    $('aIn').addEventListener('input', () => { $('dym').hidden = true; });
+      bounce('“' + v + '” isn’t on the list. Try again!'); });
+    $('aIn').addEventListener('input', () => { $('dym').hidden = true; $('bounce').hidden = true; });
     if (!s.mine) $('aIn').focus();
     updateLocked(); tickPhone();
   } else if (s.ph==='reveal' && !s.rev){
@@ -882,7 +903,7 @@ function drawLook(){
       ? `<button type="button" data-v="${v}" aria-pressed="${me.look[k]===v}">${LOOK[k+'N'][v]}</button>`
       : `<button type="button" class="dot" data-v="${v}" aria-pressed="${me.look[k]===v}" aria-label="${LOOK[k+'N'][v]}" style="background:${LOOK[k][v]}"></button>`).join(''); });
 }
-function updateLocked(){const l=$('locked');if(l&&pState)l.innerHTML=pState.mine?'Locked in: <b>'+esc(pState.mine)+'</b>. You can change it until time runs out.':''}
+function updateLocked(){const l=$('locked');if(l&&pState)l.innerHTML=pState.mine?'Locked in: <b>'+esc(pState.mine)+'</b>. You can swap it for another answer until time runs out.':'Only answers on the hidden list are accepted. Keep guessing!'}
 function tickPhone(){clearInterval(pTimer);const f=()=>{const t=$('pT');if(!t)return clearInterval(pTimer);t.textContent=Math.max(0,Math.ceil((pLeftAt-Date.now())/1000))};f();pTimer=setInterval(f,250)}
 function ordinal(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 
