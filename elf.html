@@ -155,7 +155,7 @@ main{position:relative;z-index:1;min-height:100%}
         <div class="small" style="margin-top:10px">or open <b id="joinUrl" style="overflow-wrap:anywhere"></b> and enter</div>
         <div class="code" id="roomCode">----</div>
         <div class="row" style="justify-content:center;margin-top:6px">
-          <span class="small" style="font-weight:800">Turns: 10 seconds, then 8, then 6 as each lap goes round</span>
+          <span class="small" style="font-weight:800">Turns: 10 seconds, then 8, 6, then 4 as each lap goes round</span>
         </div>
         <div class="chips" id="lobbyChips" style="justify-content:center;margin-top:10px"></div>
       </div>
@@ -431,8 +431,8 @@ function newCat(){
   H.used = []; H.rej = null; H.last = null; H.turnsInCat = 0; H.catLost = 0;
   H.lapTarget = [2,3,3,3,4][Math.random()*5|0]; H.aliveAtCat = alive().length;
 }
-// Turn time shrinks each lap round the players: 10s, then 8s, then 6s. Back to 10s on a new category.
-const LAP_SECS = [10, 8, 6];
+// Turn time shrinks each lap round the players: 10s, 8s, 6s, then 4s. Back to 10s on a new category.
+const LAP_SECS = [10, 8, 6, 4];
 function lapNo(){ return Math.floor(H.turnsInCat / Math.max(1, H.aliveAtCat)); }
 function beginTurn(){
   if (alive().length <= 1) return gameOver();
