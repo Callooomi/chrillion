@@ -108,6 +108,7 @@ main{position:relative;z-index:1;min-height:100%}
 .ansbox{display:flex;flex-direction:column;gap:10px}
 .ansbox input{font-size:24px;min-height:62px}
 .ansbox .go{min-height:60px;font-size:22px}
+.ansbox input.taken{border-color:#ff4d4d!important;background:#ffe1e1;box-shadow:0 0 0 4px #ff4d4d99}
 .bounce{background:#00000040;border-radius:16px;padding:12px;font-weight:800;color:var(--gold)}
 .bounce.good{background:var(--snow);color:var(--ink)}
 .shake{animation:shake .4s}
@@ -154,8 +155,7 @@ main{position:relative;z-index:1;min-height:100%}
         <div class="small" style="margin-top:10px">or open <b id="joinUrl" style="overflow-wrap:anywhere"></b> and enter</div>
         <div class="code" id="roomCode">----</div>
         <div class="row" style="justify-content:center;margin-top:6px">
-          <label class="small" for="secs" style="font-weight:800">Seconds per turn</label>
-          <select id="secs" style="width:auto;min-height:44px;font-size:17px"><option>6</option><option>8</option><option selected>10</option><option>12</option><option>15</option><option>20</option></select>
+          <span class="small" style="font-weight:800">Turns: 10 seconds, then 8, then 6 as each lap goes round</span>
         </div>
         <div class="chips" id="lobbyChips" style="justify-content:center;margin-top:10px"></div>
       </div>
@@ -340,7 +340,7 @@ const BEAT_MS = {ok:1300, life:2300, out:3000, cat:2800, start:2600};
 function hostSave(){ store.set('elf-host', H) }
 function hostNew(keep){
   const old = H;
-  H = {code: makeCode(), phase:'lobby', secs: +$('secs').value || 10, players:{}, order:[], turn:0, turnEnds:0, cat:0, catOrder:[], catPos:-1, catNo:0,
+  H = {code: makeCode(), phase:'lobby', secs: 10, turnSecs: 10, players:{}, order:[], turn:0, turnEnds:0, cat:0, catOrder:[], catPos:-1, catNo:0,
        used:[], rej:null, last:null, beat:null, turnsInCat:0, lapTarget:3, aliveAtCat:0, catLost:0, winner:null, game:0};
   if (keep && old){ H.code = old.code; for (const [id,p] of Object.entries(old.players)) H.players[id] = {...p}; }
   hostSave();
@@ -351,7 +351,6 @@ const curId = () => H.order[H.turn];
 function joinURL(){ return location.href.split('#')[0].split('?')[0] + '?room=' + H.code; }
 function startHost(resume){
   if (!resume || !H) hostNew(false);
-  $('secs').value = String(H.secs);
   connectHostPeer(); hostRender();
   clearInterval(tickT); tickT = setInterval(hostTick, 200);
 }
@@ -432,10 +431,14 @@ function newCat(){
   H.used = []; H.rej = null; H.last = null; H.turnsInCat = 0; H.catLost = 0;
   H.lapTarget = [2,3,3,3,4][Math.random()*5|0]; H.aliveAtCat = alive().length;
 }
+// Turn time shrinks each lap round the players: 10s, then 8s, then 6s. Back to 10s on a new category.
+const LAP_SECS = [10, 8, 6];
+function lapNo(){ return Math.floor(H.turnsInCat / Math.max(1, H.aliveAtCat)); }
 function beginTurn(){
   if (alive().length <= 1) return gameOver();
   if (!(P(curId()) && P(curId()).lives>0)) H.turn = nextAliveIdx(H.turn);
-  H.turnEnds = Date.now() + H.secs*1000; H.rej = null; H.last = null; H.beat = null;
+  H.turnSecs = LAP_SECS[Math.min(lapNo(), LAP_SECS.length-1)];
+  H.turnEnds = Date.now() + H.turnSecs*1000; H.rej = null; H.last = null; H.beat = null;
   hostSave(); hostRender(); broadcast();
   const p = P(curId()); if (p && p.bot) botTurn(curId());
 }
@@ -469,7 +472,7 @@ function hostTick(){
     return;
   }
   if (now > H.turnEnds + 700) return timeout();
-  const left = Math.max(0, H.turnEnds - now), frac = Math.min(1, left/(H.secs*1000));
+  const left = Math.max(0, H.turnEnds - now), frac = Math.min(1, left/((H.turnSecs||10)*1000));
   $('tNum').textContent = Math.ceil(left/1000); $('tArc').setAttribute('stroke-dashoffset', String(100 - frac*100));
   $('timer').classList.toggle('low', left < 3500);
 }
@@ -544,7 +547,7 @@ function hostRender(){
     $('rejBox').innerHTML = H.rej ? `<div class="rej"><span>✗ ${esc(H.rej.text)} <span class="small">(${H.rej.dup?'already said':'not on the list'})</span></span>${H.rej.dup?'':'<button id="bAllow">Allow it</button>'}</div>` : '';
     if ($('bAllow')) $('bAllow').onclick = () => { if (H.rej && !H.beat && H.rej.pid===curId()) accept(H.rej.pid, H.rej.text, H.rej.text); };
     const cur = P(curId());
-    $('turnMsg').textContent = H.beat ? '' : cur ? `${cur.name}'s turn · ${alive().length} elves left · lap ${Math.floor(H.turnsInCat/Math.max(1,H.aliveAtCat))+1} of about ${H.lapTarget} on this category` : '';
+    $('turnMsg').textContent = H.beat ? '' : cur ? `${cur.name}'s turn · ${alive().length} elves left · lap ${lapNo()+1} of about ${H.lapTarget} on this category · ${H.turnSecs||10}s turns` : '';
     renderOverlay();
   } else if (H.phase==='over'){
     $('ovl').classList.remove('on');
@@ -557,8 +560,7 @@ function hostRender(){
 }
 $('lobbyChips').addEventListener('click', e => { const b = e.target.closest('[data-kick]'); if (!b) return; const id = b.dataset.kick;
   const c = conns[id]; delete H.players[id]; if (c && c.open) try{ c.send({t:'s', ph:'gone'}) }catch(_){} hostSave(); hostRender(); });
-$('secs').onchange = () => { if (H){ H.secs = +$('secs').value; hostSave(); } };
-$('bStart').onclick = () => { H.secs = +$('secs').value; startGame(); };
+$('bStart').onclick = () => startGame();
 $('bNewRoom').onclick = () => { hostNew(false); connectHostPeer(); hostRender(); };
 $('bPlus').onclick = () => { if (H.phase!=='play' || H.beat) return; H.turnEnds = Math.max(H.turnEnds, Date.now()) + 10000; hostSave(); broadcast(); };
 $('bSkipCat').onclick = () => { if (H.phase!=='play') return; newCat(); H.beat = {kind:'cat', until: Date.now()+BEAT_MS.cat}; hostSave(); hostRender(); broadcast(); };
@@ -575,7 +577,7 @@ $('bBots').onclick = () => {
 };
 function botTurn(id){
   const turnAt = H.turnEnds, ci = H.cat;
-  const fail = Math.random() < (+new URLSearchParams(location.search).get('botfail') || .14), wait = fail ? 99999 : 1200 + Math.random()*(H.secs*1000-2600);
+  const fail = Math.random() < (+new URLSearchParams(location.search).get('botfail') || .14), wait = fail ? 99999 : 1200 + Math.random()*((H.turnSecs||10)*1000-2600);
   if (Math.random() < .3) setTimeout(() => { if (H.turnEnds===turnAt && curId()===id && !H.beat) tryAnswer(id, ['Banana','Sock','Pickle','Gravy','Snowman'][Math.random()*5|0]); }, Math.max(500, wait*.5));
   setTimeout(() => {
     if (H.phase!=='play' || H.turnEnds!==turnAt || curId()!==id || H.beat || H.cat!==ci) return;
@@ -656,34 +658,50 @@ function playerState(s){
     b.innerHTML = `<div class="mini">${elfSVG(s.look,'sad')}</div><h1 class="big">${s.late ? 'Game in progress' : 'You fell off the shelf!'}</h1><p style="margin:0">${s.late ? 'You\'ll be in the next game.' : 'Stay and heckle.'} ${s.alive} elves left.</p>${catHead}${recentHTML(s)}`;
     return;
   }
-  if (s.beat){
-    const sig = 'beat|'+s.beat.kind+'|'+s.beat.name+'|'+s.ci;
-    if (prev && prev._sig===sig) return; s._sig = sig;
-    const t = s.beat.kind==='ok' ? (s.beat.mine ? '✅ Nice one!' : `✅ ${esc(s.beat.name)} got one`) : s.beat.kind==='life' ? (s.beat.mine ? '💔 Out of time! You lost a life.' : `💔 ${esc(s.beat.name)} lost a life`)
-      : s.beat.kind==='out' ? (s.beat.mine ? '😱 You fell off the shelf!' : `😱 ${esc(s.beat.name)} fell off!`) : s.beat.kind==='cat' ? '🎁 New category!' : '🎄 Here we go!';
-    b.innerHTML = `${catHead}<div class="box"><h2>${t}</h2></div>${s.next ? '<div class="yt">You\'re up next! Get thinking</div>' : ''}${recentHTML(s)}`;
-    return;
-  }
-  if (s.me){
-    if (prev && prev.me && !prev.beat && prev.ci===s.ci && prev.cur===s.cur && $('aIn')) { s._turn = prev._turn; return tickPhone(); }
-    try{ navigator.vibrate && navigator.vibrate([120,60,120]) }catch(_){}
-    b.innerHTML = `<div class="yt"><span>YOUR TURN!</span><b><span id="pT"></span>s</b></div>${catHead}
-      <div class="bounce" id="bounce" role="status" hidden></div>
-      <form id="aForm" class="ansbox"><input id="aIn" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Type your answer" aria-label="Your answer"><button class="go" id="aGo">Submit</button></form>
-      <p class="small" style="margin:0">${s.used.length} said already. No repeats!</p>`;
-    $('aForm').addEventListener('submit', e => { e.preventDefault(); const v = $('aIn').value.trim(); if (!v) return;
-      const j = judge(v, s.ci);
-      if (!j.exact && j.canon){ $('aIn').value = j.canon; msg('Did you mean <b>“'+esc(j.canon)+'”</b>? Tap <b>Submit</b> again!', true); return; }
-      if (j.exact && pState.used.includes(j.canon)){ msg('“'+esc(j.canon)+'” has already been said! Another one!'); $('aIn').select(); return; }
+  // Alive in play: the answer box stays on screen the whole category, so players can type ahead
+  // and tap Submit the moment it's their go.
+  const fresh = !$('aForm') || !prev || prev.ph!=='play' || prev.ci!==s.ci || prev.lives<=0 || prev.late;
+  if (fresh){
+    b.innerHTML = `<div id="pTop"></div>${catHead}<div class="bounce" id="bounce" role="status" hidden></div>
+      <form id="aForm" class="ansbox"><input id="aIn" maxlength="60" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Type your answer ready for your go" aria-label="Your answer"><button class="go" id="aGo" disabled>Wait for your go</button></form>
+      <div id="pBot"></div>`;
+    $('aForm').addEventListener('submit', e => { e.preventDefault(); const st = pState; if (!st || !st.me || st.beat || $('aGo').disabled) return;
+      const v = $('aIn').value.trim(); if (!v) return;
+      const j = judge(v, st.ci);
+      if (!j.exact && j.canon){ $('aIn').value = j.canon; checkTaken(); msg('Did you mean <b>“'+esc(j.canon)+'”</b>? Tap <b>Submit</b> again!', true); return; }
+      if (j.exact && st.used.includes(j.canon)){ msg('“'+esc(j.canon)+'” has already been said! Another one!'); $('aIn').select(); return; }
       try{ pConn.send({t:'ans', pid:me.pid, text:v}) }catch(_){}
       if (j.exact){ $('aGo').disabled = true; $('aGo').textContent = 'Sending…'; } });
-    $('aIn').addEventListener('input', () => { $('bounce').hidden = true; });
-    $('aIn').focus(); tickPhone(); return;
+    $('aIn').addEventListener('input', () => { $('bounce').hidden = true; checkTaken(); });
   }
-  const sig = 'wait|'+s.ci+'|'+s.cur+'|'+s.used.length+'|'+s.next;
-  if (prev && prev._sig===sig && $('pT')) { s._sig = sig; return tickPhone(); } s._sig = sig;
-  b.innerHTML = `${catHead}${s.next ? '<div class="yt">You\'re up next! Get thinking</div>' : ''}<div class="box"><div class="row" style="justify-content:space-between"><h2 style="text-align:left">${esc(s.curName||'')}'s turn</h2><span class="timer-s"><span id="pT"></span>s</span></div><p class="small" style="margin:4px 0 0;text-align:left">${s.alive} elves on the shelf</p></div>${recentHTML(s)}`;
-  tickPhone();
+  const mine = s.me && !s.beat;
+  const wasMine = !fresh && prev && prev.me && !prev.beat && prev.cur===s.cur;
+  if (s.beat){
+    const t = s.beat.kind==='ok' ? (s.beat.mine ? '✅ Nice one!' : `✅ ${esc(s.beat.name)} got one`) : s.beat.kind==='life' ? (s.beat.mine ? '💔 Out of time! You lost a life.' : `💔 ${esc(s.beat.name)} lost a life`)
+      : s.beat.kind==='out' ? (s.beat.mine ? '😱 You fell off the shelf!' : `😱 ${esc(s.beat.name)} fell off!`) : s.beat.kind==='cat' ? '🎁 New category!' : '🎄 Here we go!';
+    $('pTop').innerHTML = `<div class="box"><h2>${t}</h2></div>${s.next ? '<div class="yt">You\'re up next! Type your answer now</div>' : ''}`;
+    if (s.beat.kind==='ok' && s.beat.mine){ $('aIn').value = ''; $('bounce').hidden = true; }
+  } else if (mine){
+    $('pTop').innerHTML = `<div class="yt"><span>YOUR TURN!</span><b><span id="pT"></span>s</b></div>`;
+  } else {
+    $('pTop').innerHTML = `${s.next ? '<div class="yt">You\'re up next! Type your answer now</div>' : ''}<div class="box"><div class="row" style="justify-content:space-between"><h2 style="text-align:left">${esc(s.curName||'')}'s turn</h2><span class="timer-s"><span id="pT"></span>s</span></div><p class="small" style="margin:4px 0 0;text-align:left">${s.alive} elves on the shelf</p></div>`;
+  }
+  $('pBot').innerHTML = `<p class="small" style="margin:0">${s.used.length} said already. No repeats!</p>${recentHTML(s)}`;
+  const g = $('aGo');
+  if (mine){ if (!wasMine){ g.disabled = false; g.textContent = 'Submit'; try{ navigator.vibrate && navigator.vibrate([120,60,120]) }catch(_){} $('aIn').focus(); } }
+  else { g.disabled = true; g.textContent = 'Wait for your go'; }
+  $('aGo').classList.toggle('ready', mine);
+  checkTaken();
+  if (!s.beat) tickPhone(); else clearInterval(pTimer);
+}
+// Red box when someone else has just said the answer you typed ahead.
+function checkTaken(){
+  const i = $('aIn'); if (!i || !pState) return; const v = i.value.trim();
+  const j = v ? judge(v, pState.ci) : null; const taken = !!(j && j.canon && pState.used.includes(j.canon));
+  if (taken && i.dataset.flag !== j.canon){ i.dataset.flag = j.canon; i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake');
+    msg('“'+esc(j.canon)+'” has just been said! Change your answer.'); }
+  if (!taken) delete i.dataset.flag;
+  i.classList.toggle('taken', taken);
 }
 function recentHTML(s){ return s.recent && s.recent.length ? `<div class="box" style="text-align:left"><b>Said so far (${s.used.length})</b><div class="small" style="margin-top:6px">${s.recent.map(r=>esc(r.c)).join(' · ')}${s.used.length>6?' …':''}</div></div>` : ''; }
 function drawLook(){
